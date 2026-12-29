@@ -22,7 +22,7 @@ pub enum CryptoError {
     Io(#[from] io::Error),
 
     #[error("Failed to generate random bytes: {0}")]
-    Random(#[from] rand_core::Error),
+    Random(#[from] rand::rngs::SysError),
 
     #[error("Encryption failed: {0}")]
     Encryption(String),

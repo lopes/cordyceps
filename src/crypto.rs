@@ -18,7 +18,7 @@ use aes_gcm::{
 use base64::{Engine, engine::general_purpose::STANDARD_NO_PAD};
 use hkdf::Hkdf;
 use log::{debug, info};
-use rand_core::{OsRng, RngCore};
+use rand::{TryRng, rand_core::UnwrapErr, rngs::SysRng};
 use x25519_dalek::{EphemeralSecret, PublicKey, StaticSecret};
 
 use crate::error::CryptoError;
@@ -160,7 +160,7 @@ pub fn encrypt(path: &Path, public_key: &PublicKey) -> Result<PathBuf, CryptoErr
 
     // 2. Generate random data for encryption (AES key and nonces)
     let mut random_bytes = [0u8; 56]; // 32 bytes key + 12 bytes nonce + 12 bytes key-enc nonce
-    OsRng.try_fill_bytes(&mut random_bytes)?;
+    SysRng.try_fill_bytes(&mut random_bytes)?;
 
     let file_aes_key_bytes: [u8; 32] = random_bytes[..32].try_into().unwrap();
     let file_aes_nonce_bytes: [u8; 12] = random_bytes[32..44].try_into().unwrap();
@@ -185,7 +185,7 @@ pub fn encrypt(path: &Path, public_key: &PublicKey) -> Result<PathBuf, CryptoErr
     );
 
     // 4. ECIES-like key encapsulation for the AES key
-    let ephemeral_private = EphemeralSecret::random_from_rng(OsRng);
+    let ephemeral_private = EphemeralSecret::random_from_rng(&mut UnwrapErr(SysRng));
     let ephemeral_public = PublicKey::from(&ephemeral_private);
     debug!("Generated ephemeral Curve25519 key pair");
 
@@ -363,7 +363,7 @@ pub fn decrypt(path: &Path, private_key: &StaticSecret) -> Result<PathBuf, Crypt
 pub fn generate_keypair() -> Result<(StaticSecret, PublicKey), CryptoError> {
     info!("Generating new main key pair");
 
-    let private_key = StaticSecret::random_from_rng(OsRng);
+    let private_key = StaticSecret::random_from_rng(&mut UnwrapErr(SysRng));
     let public_key: PublicKey = (&private_key).into();
 
     Ok((private_key, public_key))
