@@ -247,7 +247,7 @@ name = "cordyceps"
 version = "0.8.0"
 dependencies = [
  "aes-gcm",
- "base64 0.22.1",
+ "base64 0.23.1",
  "clap",
  "env_logger",
  "hkdf",
